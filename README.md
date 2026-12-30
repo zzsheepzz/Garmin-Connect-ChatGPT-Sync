@@ -1,28 +1,58 @@
 # Garmin Connect → Google Drive → ChatGPT
 
-> **V1.2 / V1.3 本地候选版** · [升级、复核、回退](./docs/UPGRADE-1.3.md) · [合成 TXT 示例](./examples/core.txt)
->
-> 已加入可选跑步逐圈、分组与恢复、补抓队列、字段缺失保护和运行自检。旧版双区实测只覆盖原摘要。新功能只通过离线测试，尚未对照真实 Google Apps Script 或双区设备。明细默认关闭。
->
-> **Release candidate.** The default remains summary-only. Run `node tests/run.cjs` locally. Optional JSON summaries and bounded in-memory ZIP/FIT decoding are tested on synthetic inputs. Live detail verification is pending in each region.
+**打开手机 ChatGPT，直接询问你的佳明训练和恢复数据。无需截图，也不用手动导出文件。**
 
-## 中文简介
+> 我最近一周的训练负荷、睡眠和夜间 HRV 有什么变化？
 
-手表同步到 Garmin Connect 中国区或国际区后，Google Apps Script 每 15 分钟通过佳明官方 Personal API 检查训练变化，早晚刷新健康指标，并把最近 30 天的摘要写入 Google Drive 中的同一份私有 TXT。打开手机 ChatGPT，选择 Google Drive，就能问「我上次跑了多远？最近一周的睡眠和夜间 HRV 有什么变化？」
+配置完成后，脚本会自动将 Garmin Connect 最近 30 天的训练和健康数据汇总到 Google Drive（谷歌云盘）中的同一份私有文件。将 Google Drive 连接到 ChatGPT 后，你在手机上提问时，ChatGPT 就能按需读取这份摘要。
 
-同步在 Google 云端运行，电脑关机后也能继续。同步过程无需 OpenAI API，也不消耗 GPT Token。向 ChatGPT 提问时适用你的账号额度和应用权限。
+支持佳明中国区和国际区。电脑关机后，云端同步照常运行。同步无需 OpenAI API 密钥，也不产生额外的 AI API 费用。
+
+[开始配置](#配置前先选区) · [用 Codex 配置](./CODEX.md) · [手机提问示例](#手机上的第一句话) · [版本与验证范围](#版本状态与实验性功能)
 
 ## English overview
 
-Once your watch syncs with Garmin Connect (China or Global), Google Apps Script checks Garmin’s official Personal API for activity changes every 15 minutes and refreshes wellness data twice a day. It keeps a rolling 30-day summary in a single private text file on Google Drive. Select Google Drive in ChatGPT on your phone and ask, “How far did I run last time? How have my sleep and overnight HRV changed this week?”
+**Ask ChatGPT on your phone about your Garmin data without uploading screenshots or exporting files.**
 
-The sync runs in Google’s cloud even when your computer is off. It requires no OpenAI API key and uses no GPT tokens. Your usual ChatGPT usage limits and app permissions apply when you ask questions.
+> How did my training load, sleep, and overnight HRV change over the past week?
 
-Use **one private project per region**. Run `createChinaTarget` for China or `createGlobalTarget` for Global. Check the region code in `probeCloud` before entering a key. The China workflow has been tested with a real account through Drive readback and scheduled execution. Verification on the phone is still pending.
+This project automatically syncs a rolling 30-day summary of your Garmin Connect activities and wellness data to a private file in Google Drive. Once you connect Google Drive to ChatGPT, you can ask it to read the summary and review your training and recovery right from your phone.
 
-[复制给 Codex 配置](./CODEX.md) · [从零复盘与小红书图文稿](./XIAOHONGSHU.md) · [脚本源码](./apps-script/Code.gs) · [权限清单](./apps-script/appsscript.json)
+The sync runs in the cloud even when your computer is off. It requires no OpenAI API key and incurs no AI API charges. Both Garmin Connect China and Global accounts are supported.
+
+## 国际区手机示例 · Global mobile preview
+
+| 同步时间与数据范围 · Sync status & coverage | 心率、HRV 与睡眠 · Heart rate, HRV & sleep |
+| :---: | :---: |
+| [<img src="./screenshots/sync.jpg" width="320" alt="手机 ChatGPT 从 Google Drive 读取摘要，显示同步时间和数据覆盖范围">](./screenshots/sync.jpg) | [<img src="./screenshots/wellness.jpg" width="320" alt="ChatGPT shows heart rate, overnight HRV, sleep stages, stress and Body Battery">](./screenshots/wellness.jpg) |
+
+## 可以查看哪些数据
+
+| 数据 | 有返回值时可读的项目 |
+| --- | --- |
+| 训练 | 当地时间、类型、距离、API 时长、总经过和移动时长、心率、爬升、消耗、训练效果与负荷 |
+| 跑步 | 步频、步幅、功率、触地时间、垂直振幅、垂直比、VO₂max、心率区间时长 |
+| 日常 | 步数、静息与最高最低心率、压力、身体电量变化与高低值 |
+| 恢复 | 睡眠时长、评分、睡眠阶段、夜间与周均 HRV 等 |
+
+API 时长、总经过和移动时间分别保留，不用其中一个补另一个。[佳明官方说明](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)指出，设备和接口提供的字段可能与 Garmin Connect App 中看到的不同。
+
+## 同步流程 · How it works
+
+1. **手表上传。** 运动记录先同步到你所用地区的 Garmin Connect。
+2. **云端自动同步。** Google Apps Script 每 15 分钟通过佳明官方 Personal API 检查训练变化，按需更新 Google Drive 中的私有摘要。
+3. **手机按需读取。** 在已连接 Google Drive 的 ChatGPT 中提问。ChatGPT 读取云盘里已有的摘要，提问本身不会触发佳明同步。
+
+- **更新时间**　新活动、导出字段变化或日期窗口滚动时更新。北京时间 08:00 和 20:00 之后首次成功检查也会刷新健康信息。无变化时跳过写入，文件里的同步时间可能早于最近检查时间。
+- **日期与单位**　日期按北京时间确定，活动保留当地开始时间，健康记录使用佳明日历日期。单位写在列名里。`—` 表示未获取到，0 表示实际返回零。
+- **文件与隐私**　每个地区只写一份私有纯文本。首次建档后绑定文件 ID，后续原位更新，不设公开分享链接。文件包含活动 ID，仍属私人数据。
+- **同步延迟**　实际延迟取决于手表上传、佳明入库、Google 调度和 Drive 读取。没有实时推送、自动 AI 点评、Siri 指令或聊天内强制刷新的功能。
+
+The script checks for activity changes every 15 minutes and schedules wellness refreshes for the morning and evening (Beijing time). ChatGPT reads the saved summary on request. Your usual ChatGPT usage limits and app permissions apply.
 
 ## 配置前先选区
+
+Use **one private project per region**. Run `createChinaTarget` for China or `createGlobalTarget` for Global. Check the region code in `probeCloud` before entering a key.
 
 | 项目 | 中国区 CN | 国际区 GLOBAL |
 | --- | --- | --- |
@@ -34,46 +64,16 @@ Use **one private project per region**. Run `createChinaTarget` for China or `cr
 | 私有摘要 | `GarminCN-Training.txt` | `GarminGlobal-Training.txt` |
 | API 主机 | `personal.connectapi.garmin.cn` | `personal.connectapi.garmin.com` |
 
-**只需要一列，就只配置一列。** 地区以能看到目标运动的账号和密钥签发站点为准。手机语言、居住地、邮箱后缀都不足以判定。项目建档后绑定地区，后续不会自动改用另一站点。脚本无法从密钥文字判断签发地，务必先核实来源。
+**只用一个地区，就只配置对应的一列。** 地区以能看到目标运动的账号和密钥签发站点为准。手机语言、居住地、邮箱后缀都不足以判定。项目建档后绑定地区，后续不会自动改用另一站点。脚本无法从密钥文字判断签发地，务必先核实来源。
 
 **已有国际区同步，想再加中国区？** 保留原项目，另建私有项目运行 `createChinaTarget`。两个项目互不写入对方的文件。旧版公开模板的 `createTarget` 仍是国际区入口，旧版已绑定的国际区项目可沿用原文件和用户属性。不要把两组密钥放在同一项目里。
 
-**中国区验证范围**　已核对[中国区参考源码](https://github.com/williamslay/Garmin-China-Data-GPT-Sync)的请求路径，并在真实中国区账号上验证了活动和健康取数、私有文件原位更新、SHA-256 校验、Drive 读回、无变化跳过写入及 Google 时间驱动执行。部分睡眠记录的日期无法确认，已逐条跳过并注明。中国区手机端逐项对照仍待验收。中国区数据将经 Google 处理并保存到 Drive，选择 ChatGPT 读取时也会提供给该服务。请先确认同意这种处理方式，且能使用相关服务。
-
-## 国际区手机示例 · Global mobile preview
-
-| 同步时间与数据范围 · Sync status & coverage | 心率、HRV 与睡眠 · Heart rate, HRV & sleep |
-| :---: | :---: |
-| [<img src="./screenshots/sync.jpg" width="320" alt="手机 ChatGPT 从 Google Drive 读取摘要，显示同步时间和数据覆盖范围">](./screenshots/sync.jpg) | [<img src="./screenshots/wellness.jpg" width="320" alt="ChatGPT shows heart rate, overnight HRV, sleep stages, stress and Body Battery">](./screenshots/wellness.jpg) |
-
-## 同步流程 · How it works
-
-```text
-佳明手表 → 对应地区的 Garmin Connect → 同区 Personal API
-    ↓
-私有 Apps Script → 同一份私有 TXT → 手机 ChatGPT 按需读取
-```
-
-- 每 15 分钟检查一次。新活动、导出字段变化或日期窗口滚动时更新。北京时间 08:00 和 20:00 之后首次成功检查也会刷新健康信息。无变化时跳过写入，文件里的同步时间可能早于最近检查时间。
-- 日期按北京时间确定，活动保留当地开始时间，健康记录使用佳明日历日期。单位写在列名里。`—` 表示未获取到，0 表示实际返回零。
-- 只写一份私有纯文本。首次建档后绑定文件 ID，后续原位更新，不设公开分享链接。文件包含活动 ID，仍属私人数据。
-- 这是轮询，实际延迟取决于手表上传、佳明入库、Google 调度和 Drive 读取。没有实时推送、自动 AI 点评、Siri 指令或聊天内强制刷新的功能。
-
-| 数据 | 有返回值时可读的项目 |
-| --- | --- |
-| 训练 | 当地时间、类型、距离、API 时长、总经过和移动时长、心率、爬升、消耗、训练效果与负荷 |
-| 跑步 | 步频、步幅、功率、触地时间、垂直振幅、垂直比、VO₂max、心率区间时长 |
-| 日常 | 步数、静息与最高最低心率、压力、身体电量变化与高低值 |
-| 恢复 | 睡眠时长、评分、睡眠阶段、夜间与周均 HRV 等 |
-
-API 时长、总经过和移动时间分别保留，不用其中一个补另一个。默认模式不下载 FIT。仅显式启用 FIT_AUTO 后，原始 ZIP 与 FIT 会进入本人的 Google 脚本内存，文件可能包含路径和设备标识。解析器只导出白名单字段，不保存原件、GPS、活动标题、账号资料或原始响应。[佳明说明](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)提到，设备和接口可提供的字段可能与 App 不同。
-
-08:00 和 20:00 后，如果当天睡眠或夜间 HRV 尚缺，脚本会在同一触发器后续轮次有限补查。摘要未变时也能补抓到期明细。执行 `syncStatus` 查看检查、摘要取数与写入时间。仅复制已生成的 `apps-script/Code.gs` 和原清单，不要再次粘贴 src。修改 src 后运行 `node build.cjs` 重新构建。
+**中国区数据处理**　中国区数据将经 Google 处理并保存到 Drive，选择 ChatGPT 读取时也会提供给该服务。请先确认同意这种处理方式，且能使用相关服务。中国区手机端仍待逐项核对。
 
 ## 准备工作
 
 1. 在所选地区的 Garmin Connect 确认目标账号已经能看到自己的运动。刚切换地区时，先核对同一条活动。只看手表记录或语言设置不足以确认数据已进入该账号。
-2. 准备能使用 [Apps Script](https://script.google.com/home) 和 Drive 的个人 Google 账号。先确认 ChatGPT 的「设置 → 应用」里能找到并连接 [Google Drive](https://help.openai.com/en/articles/10929079-google-drive-app-and-setup-in-chatgpt)。使用同一个 Google 账号。若应用不可用，仍可从 Drive 手动下载 TXT 再上传到对话。
+2. 准备能使用 [Apps Script](https://script.google.com/home) 和 Drive 的个人 Google 账号。先确认 ChatGPT 的「设置 → 插件」或「设置 → 应用」里能找到并连接 [Google Drive](https://help.openai.com/en/articles/10929079-google-drive-app-and-setup-in-chatgpt)。使用同一个 Google 账号。若应用不可用，仍可从 Drive 手动下载 TXT 再上传到对话。
 3. 在上表对应地区的密钥页检查是否有可用的 Personal API Key，按需自行创建并妥善保存。[官方入门](https://developer.garmin.com/gc-developer-program/personal/personal-api/)和 [FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)说明了期限、撤销和限流。请勿把密钥交给作者、Codex 或任何聊天窗口。
 4. 仅处理本人的数据，个人非商业使用。请先阅读 Garmin 条款、Google 和 ChatGPT 的数据处理设置，确认自己愿意让对应服务处理这些数据。脚本运行受 [Google 配额](https://developers.google.com/apps-script/guides/services/quotas)与佳明限流约束。本项目无需开通付费 API。
 
@@ -82,6 +82,8 @@ API 时长、总经过和移动时间分别保留，不用其中一个补另一�
 ## 安装
 
 也可以直接把 [CODEX.md](./CODEX.md) 的指令交给能访问本仓库的 Codex。手动配置按下面顺序操作。
+
+**首次安装默认只同步摘要。** 只需复制 [Code.gs](./apps-script/Code.gs) 和 [appsscript.json](./apps-script/appsscript.json)，无需另行粘贴 `src/`。已有项目请先阅读[升级、复核与回退指南](./docs/UPGRADE-1.3.md)。
 
 ### 1. 建立自己的私有项目
 
@@ -120,7 +122,7 @@ API 时长、总经过和移动时间分别保留，不用其中一个补另一�
 
 ## 手机上的第一句话
 
-在 ChatGPT 里选 Google Drive，使用对应地区的文件名。
+在手机 ChatGPT 中选择已连接的 Google Drive，复制下方对应地区的提问。第一次使用时，先核对摘要里的同步时间和最近一次训练，再让 ChatGPT 分析。
 
 **中国区**
 
@@ -131,6 +133,24 @@ API 时长、总经过和移动时间分别保留，不用其中一个补另一�
 > 读取我的 Google Drive 中的 GarminGlobal-Training.txt。先告诉我文件内的同步时间，再给出最近一次活动的当地日期、类型、距离、API 时长、总经过时间、移动时间和平均心率。距离换算成公里，时间换成时分秒。缺失项请注明。找不到文件时请明确说没读到，不要用聊天记忆补全。
 
 电脑关机后正常保存一次新运动。记下 Garmin Connect 显示新记录的时间，再看 Drive 修改时间，最后核对手机回答。三者分开记录，可以定位上传、轮询和读取的延迟。需要立即检查时，登录自己的脚本编辑器运行 `cloudTick`。这会按原规则检查，未发现变化就不会重写。
+
+## 版本状态与实验性功能
+
+**V1.2 / V1.3 候选版** · [升级、复核与回退](./docs/UPGRADE-1.3.md) · [合成 TXT 示例](./examples/core.txt)
+
+| 功能 | 当前验证范围 |
+| --- | --- |
+| 训练和健康摘要 | 默认开启。旧版已在中国区和国际区验证云端同步，手机截图来自国际区。中国区手机端逐项对照仍待完成 |
+| 跑步逐圈、间歇分组与恢复段 | 默认关闭。新版通过合成数据离线测试，尚待在 Google Apps Script 和双区真实设备上验证 |
+| 自动补抓、字段缺失保护和运行自检 | 新版通过离线测试，尚待云端实测 |
+
+**Release candidate.** The default is summary-only. The mobile examples show the Global account workflow. The China workflow has been tested through Drive readback and scheduled execution with the earlier summary version. Mobile verification for China is pending. Optional lap and interval details have only been tested offline with synthetic data.
+
+默认模式不下载 FIT。仅显式启用 `FIT_AUTO` 后，原始 ZIP 与 FIT 会进入本人的 Google 脚本内存，文件可能包含路径和设备标识。解析器只导出白名单字段，不保存原件、GPS、活动标题、账号资料或原始响应。
+
+08:00 和 20:00 后，如果当天睡眠或夜间 HRV 尚缺，脚本会在同一触发器后续轮次有限补查。摘要未变时也能补抓到期明细。执行 `syncStatus` 查看检查、摘要取数与写入时间。
+
+**中国区验证范围**　已核对[中国区参考源码](https://github.com/williamslay/Garmin-China-Data-GPT-Sync)的请求路径，并在真实中国区账号上验证了活动和健康取数、私有文件原位更新、SHA-256 校验、Drive 读回、无变化跳过写入及 Google 时间驱动执行。部分睡眠记录的日期无法确认，已逐条跳过并注明。中国区手机端逐项对照仍待验收。
 
 ## 维护和排错
 
@@ -154,10 +174,13 @@ API 时长、总经过和移动时间分别保留，不用其中一个补另一�
 
 ## 开发与验证
 
-- 公开模板采用自写 Apps Script，无需 Python、Cloudflare、MCP 服务器或任何第三方登录库。离线测试可选用 Node.js 18+ 执行 `node tests/smoke.cjs`，只使用模拟数据。
+- 公开模板采用自写 Apps Script，无需 Python、Cloudflare、MCP 服务器或任何第三方登录库。
+- 修改 `src/` 后运行 `node build.cjs` 重新生成 `apps-script/Code.gs`。使用 Node.js 18+ 运行 `node tests/run.cjs` 检查生成文件并执行全部离线测试。只检查原版摘要时可运行 `node tests/smoke.cjs`。
 - 自用原型已完成国际区取数、原位写入、校验和定时执行。手机端示例来自国际区，不能代替中国区验收。电脑关机后新增运动的端到端延迟仍待实测。
 - 自用原型保留了从 Windows 迁移的部分 FIT 快照。公开模板已通过双区离线测试。中国区实测使用了绑定已有空白占位文件的流程。新建文件分支由模拟测试覆盖。
 - 提交问题时请隐去个人健康数据、密钥、属性值和私人链接。
+
+[脚本源码](./apps-script/Code.gs) · [权限清单](./apps-script/appsscript.json) · [从零复盘与小红书图文稿](./XIAOHONGSHU.md)
 
 ## 用过哪些 GitHub 项目
 
