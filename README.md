@@ -1,5 +1,11 @@
 # Garmin Connect → Google Drive → ChatGPT
 
+> **V1.2 / V1.3 本地候选版** · [升级、复核、回退](./docs/UPGRADE-1.3.md) · [合成 TXT 示例](./examples/core.txt)
+>
+> 已加入可选跑步逐圈、分组与恢复、补抓队列、字段缺失保护和运行自检。旧版双区实测只覆盖原摘要。新功能只通过离线测试，尚未对照真实 Google Apps Script 或双区设备。明细默认关闭。
+>
+> **Release candidate.** The default remains summary-only. Run `node tests/run.cjs` locally. Optional JSON summaries and bounded in-memory ZIP/FIT decoding are tested on synthetic inputs. Live detail verification is pending in each region.
+
 ## 中文简介
 
 手表同步到 Garmin Connect 中国区或国际区后，Google Apps Script 每 15 分钟通过佳明官方 Personal API 检查训练变化，早晚刷新健康指标，并把最近 30 天的摘要写入 Google Drive 中的同一份私有 TXT。打开手机 ChatGPT，选择 Google Drive，就能问「我上次跑了多远？最近一周的睡眠和夜间 HRV 有什么变化？」
@@ -60,7 +66,9 @@ Use **one private project per region**. Run `createChinaTarget` for China or `cr
 | 日常 | 步数、静息与最高最低心率、压力、身体电量变化与高低值 |
 | 恢复 | 睡眠时长、评分、睡眠阶段、夜间与周均 HRV 等 |
 
-API 时长、总经过和移动时间分别保留，不用其中一个补另一个。只导出摘要字段，排除活动标题、GPS、账户资料和原始响应。模板不下载 FIT，不导出逐秒轨迹，也不保证能取得乳酸阈值、训练准备度或比赛预测。[佳明说明](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)提到，设备和接口可提供的字段可能与 App 不同。
+API 时长、总经过和移动时间分别保留，不用其中一个补另一个。默认模式不下载 FIT。仅显式启用 FIT_AUTO 后，原始 ZIP 与 FIT 会进入本人的 Google 脚本内存，文件可能包含路径和设备标识。解析器只导出白名单字段，不保存原件、GPS、活动标题、账号资料或原始响应。[佳明说明](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)提到，设备和接口可提供的字段可能与 App 不同。
+
+08:00 和 20:00 后，如果当天睡眠或夜间 HRV 尚缺，脚本会在同一触发器后续轮次有限补查。摘要未变时也能补抓到期明细。执行 `syncStatus` 查看检查、摘要取数与写入时间。仅复制已生成的 `apps-script/Code.gs` 和原清单，不要再次粘贴 src。修改 src 后运行 `node build.cjs` 重新构建。
 
 ## 准备工作
 

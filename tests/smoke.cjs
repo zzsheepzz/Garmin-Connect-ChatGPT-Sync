@@ -12,6 +12,7 @@ function store(){
   const m = Object.create(null);
   return {
     getProperty:k=>m[k] ?? null,
+    getProperties:()=>({...m}),
     setProperty:(k,v)=>{m[k]=v;},
     deleteProperty:k=>{delete m[k];},
     setProperties:o=>Object.assign(m,o)
@@ -102,9 +103,13 @@ function sandbox(cfg){
       const u=new URL(url), route=u.pathname;
       calls.push({origin:u.origin,route,opts});
       const probe=!opts.headers;
-      if(route!==auth && route!==hrv){
+      if([activities,daily,sleep,battery].includes(route)){
         assert.equal(u.searchParams.get('startDate'),start);
         assert.equal(u.searchParams.get('endDate'),end);
+      }
+      if(state.handle){
+        const mocked=state.handle(u,opts);
+        if(mocked)return mocked;
       }
       const code=probe?401:route===hrv?state.hrvStatus:state.status;
       return {getResponseCode:()=>code,getHeaders:()=>({}),
@@ -124,7 +129,7 @@ function sandbox(cfg){
     }
     assert.doesNotMatch(state.content+logs.join(' '),/DO_NOT_EXPORT|OFFLINE_TEST_ONLY|startLatitude|mock\.test/);
   }
-  return {ctx,state,p,temp,calls,key,checkTraffic};
+  return {ctx,state,p,temp,calls,key,logs,checkTraffic};
 }
 
 function exercise(cfg,other){
@@ -201,6 +206,8 @@ function missingOnFirstRun(cfg){
   checkTraffic();
 }
 
+module.exports={sandbox,regions,response,auth,activities,daily,sleep,hrv,battery,day,start,end};
+if(require.main===module){
 const [cn,globalConfig]=regions;
 function testDatesAndKeys(cfg){
   const {ctx,state,temp,key,p}=sandbox(cfg);
@@ -284,3 +291,4 @@ assert.throws(()=>v1.ctx.createChinaTarget(),/REGION_LOCKED/);
 assert.match(v1.ctx.probeCloud(),/GARMIN_REACHABLE/);
 v1.checkTraffic();
 console.log('PASS: CN + Global, region isolation, legacy binding, data parity, privacy, retries, rate limits, triggers');
+}
