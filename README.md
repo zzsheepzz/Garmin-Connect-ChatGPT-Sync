@@ -1,24 +1,30 @@
 # Garmin Connect → Google Drive → ChatGPT
 
-**打开手机 ChatGPT，直接询问你的佳明训练和恢复数据。无需截图，也不用手动导出文件。**
-
-> 我最近一周的训练负荷、睡眠和夜间 HRV 有什么变化？
-
-配置完成后，脚本会自动将 Garmin Connect 最近 30 天的训练和健康数据汇总到 Google Drive（谷歌云盘）中的同一份私有文件。将 Google Drive 连接到 ChatGPT 后，你在手机上提问时，ChatGPT 就能按需读取这份摘要。
-
-支持佳明中国区和国际区。电脑关机后，云端同步照常运行。同步无需 OpenAI API 密钥，也不产生额外的 AI API 费用。
-
-[开始配置](#配置前先选区) · [用 Codex 配置](./CODEX.md) · [手机提问示例](#手机上的第一句话) · [版本与验证范围](#版本状态与实验性功能)
-
 ## English overview
 
-**Ask ChatGPT on your phone about your Garmin data without uploading screenshots or exporting files.**
+> **Ask ChatGPT on your phone about your Garmin data — without uploading screenshots or exporting files.**
+>
+> “How did my training load, sleep, and overnight HRV change over the past week?”
+>
+> This project automatically syncs a rolling 30-day summary of your Garmin Connect activities and wellness data to a private file in Google Drive. Once you connect Google Drive to ChatGPT, you can ask questions about your training and recovery directly from your phone.
+>
+> The sync runs entirely in the cloud, even when your computer is off. No OpenAI API key or additional AI API costs are required for syncing.
+>
+> Supports both Garmin Connect China and Global accounts.
 
-> How did my training load, sleep, and overnight HRV change over the past week?
+## 中文简介
 
-This project automatically syncs a rolling 30-day summary of your Garmin Connect activities and wellness data to a private file in Google Drive. Once you connect Google Drive to ChatGPT, you can ask it to read the summary and review your training and recovery right from your phone.
+> **打开手机 ChatGPT，直接询问你的佳明训练和恢复数据。无需截图，无需手动导出文件。**
+>
+> 「我最近一周的训练负荷、睡眠和夜间 HRV 有什么变化？」
+>
+> 本项目自动将 Garmin Connect 最近30天的训练和健康数据同步至你的私有 Google 云盘。完成配置并将 Google Drive 连接到 ChatGPT 后，即可在手机上通过自然语言查询和分析训练数据。
+>
+> 全程云端运行，电脑关机后仍可自动同步。同步过程无需 OpenAI API 密钥，不产生额外的 AI API 费用。
+>
+> 支持佳明中国区和国际区账号。
 
-The sync runs in the cloud even when your computer is off. It requires no OpenAI API key and incurs no AI API charges. Both Garmin Connect China and Global accounts are supported.
+[开始配置](#配置前先选区) · [用 Codex 配置](./CODEX.md) · [手机提问示例](#手机上的第一句话) · [版本与验证范围](#版本状态与实验性功能)
 
 ## 国际区手机示例 · Global mobile preview
 
